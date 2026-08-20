@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElderCare AI — Health Monitoring System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0f1a;--panel:#111827;--panel2:#1a2236;--border:#1e2d45;--accent:#38bdf8;--accent2:#818cf8;--warn:#f59e0b;--danger:#ef4444;--success:#10b981;--text:#e2e8f0;--muted:#64748b;--glow:rgba(56,189,248,0.15)}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(56,189,248,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+  .app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+
+  /* HEADER */
+  header{padding:16px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(10,15,26,0.95);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo-icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 20px var(--glow)}
+  .logo-text{font-family:'DM Serif Display',serif;font-size:20px}
+  .logo-text span{color:var(--accent)}
+  .header-meta{display:flex;align-items:center;gap:18px}
+  .live-badge{display:flex;align-items:center;gap:6px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.3);padding:4px 12px;border-radius:20px;font-size:12px;color:var(--success);font-family:'JetBrains Mono',monospace}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--success);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.8)}}
+  .clock{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted)}
+
+  /* TABS */
+  .tabs{display:flex;gap:4px;padding:14px 32px 0;border-bottom:1px solid var(--border)}
+  .tab{padding:9px 18px;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);border:1px solid transparent;transition:all .2s}
+  .tab:hover{color:var(--text);background:var(--panel)}
+  .tab.active{color:var(--accent);background:var(--panel);border-color:var(--border);border-bottom-color:var(--panel);margin-bottom:-1px}
+
+  /* MAIN */
+  main{padding:26px 32px;flex:1}
+  .page{display:none}
+  .page.active{display:block;animation:fadeIn .3s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* PATIENTS */
+  .patient-bar{display:flex;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .patient-card{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--border);padding:10px 16px;border-radius:12px;cursor:pointer;transition:all .2s;flex:1;min-width:160px}
+  .patient-card:hover{border-color:var(--accent)}
+  .patient-card.sel{border-color:var(--accent);background:rgba(56,189,248,0.07)}
+  .pat-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0}
+  .pat-name{font-size:13px;font-weight:600}
+  .pat-age{font-size:11px;color:var(--muted)}
+  .pat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+  /* ALERT */
+  .alert-wrap{margin-bottom:20px}
+  .alert-banner{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:14px;animation:fadeIn .4s ease}
+  .alert-banner.warn{background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.3)}
+  .alert-title{font-weight:600;font-size:14px;color:var(--danger)}
+  .alert-banner.warn .alert-title{color:var(--warn)}
+  .alert-desc{font-size:12px;color:var(--muted);margin-top:2px}
+  .alert-actions{display:flex;gap:8px;margin-left:auto}
+  .btn{padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .2s}
+  .btn-primary{background:var(--accent);color:#0a0f1a}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* GRID */
+  .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:18px}
+  .g2{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px}
+  .g22{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+
+  /* CARD */
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden}
+  .card.hl::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--danger),transparent)}
+  .lbl{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .ctitle{font-family:'DM Serif Display',serif;font-size:17px;margin-bottom:6px}
+
+  /* STATS */
+  .srow{display:flex;align-items:flex-start;justify-content:space-between}
+  .sval{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:600;line-height:1}
+  .sunit{font-size:13px;color:var(--muted);font-family:'DM Sans',sans-serif;margin-left:3px}
+  .schange{font-size:11px;margin-top:5px}
+  .good{color:var(--success)}.bad{color:var(--danger)}.neutral{color:var(--warn)}
+  .sicon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px}
+
+  /* ML BARS */
+  .ml-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .ml-lbl{font-size:11px;color:var(--muted);width:130px;flex-shrink:0}
+  .ml-track{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden}
+  .ml-fill{height:100%;border-radius:4px;transition:width 1.2s ease}
+  .ml-num{font-family:'JetBrains Mono',monospace;font-size:11px;width:36px;text-align:right}
+
+  /* VITALS */
+  .vitals-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .vital{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px}
+  .vital-n{font-size:11px;color:var(--muted)}
+  .vital-v{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;margin-top:4px}
+  .vital-s{font-size:11px;margin-top:3px}
+
+  /* MEDS */
+  .med{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+  .med-info{flex:1}
+  .med-name{font-size:13px;font-weight:600}
+  .med-time{font-size:11px;color:var(--muted)}
+  .med-chk{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;transition:all .2s;border:2px solid}
+  .taken{background:var(--success);border-color:var(--success);color:#fff}
+  .pending{border-color:var(--warn);color:var(--warn)}
+  .missed{border-color:var(--danger);color:var(--danger)}
+
+  /* TIMELINE */
+  .tl{display:flex;flex-direction:column}
+  .tl-item{display:flex;gap:12px;padding:8px 0}
+  .tl-left{display:flex;flex-direction:column;align-items:center;width:28px;flex-shrink:0}
+  .tl-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;border:2px solid var(--bg)}
+  .tl-line{flex:1;width:2px;background:var(--border);margin-top:4px}
+  .tl-time{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted)}
+  .tl-event{font-size:13px;font-weight:500;margin-top:2px}
+  .tl-det{font-size:11px;color:var(--muted);margin-top:1px}
+  .badge{padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;display:inline-block;margin-top:3px}
+  .b-ok{background:rgba(16,185,129,0.15);color:var(--success)}
+  .b-bad{background:rgba(239,68,68,0.15);color:var(--danger)}
+  .b-warn{background:rgba(245,158,11,0.15);color:var(--warn)}
+
+  /* ANOMALY RING */
+  .ring-wrap{display:flex;flex-direction:column;align-items:center;padding:16px 0}
+  .ring{width:110px;height:110px;position:relative;display:flex;align-items:center;justify-content:center}
+  .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  .ring-inner{text-align:center;position:relative;z-index:1}
+  .ring-num{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700}
+  .ring-lbl{font-size:10px;color:var(--muted)}
+
+  /* SLEEP */
+  .sleep-bars{display:flex;height:36px;border-radius:8px;overflow:hidden;margin:10px 0;gap:1px}
+  .seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:9px}
+  .sleep-leg{display:flex;gap:14px}
+  .sl-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+  .sl-dot{width:9px;height:9px;border-radius:3px}
+
+  /* TABLE */
+  .ptable{width:100%;border-collapse:collapse}
+  .ptable th{text-align:left;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);padding:7px 0;border-bottom:1px solid var(--border)}
+  .ptable td{padding:9px 0;border-bottom:1px solid rgba(30,45,69,0.5);font-size:12px}
+  .ptable tr:last-child td{border-bottom:none}
+
+  /* MODEL CARDS */
+  .mcard{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px}
+  .mc-title{font-family:'DM Serif Display',serif;font-size:16px;margin-bottom:6px}
+  .mc-desc{font-size:12px;color:var(--muted);line-height:1.7}
+  .mc-metrics{display:flex;gap:18px;margin-top:12px;flex-wrap:wrap}
+  .mc-m{text-align:center}
+  .mc-val{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:var(--accent)}
+  .mc-name{font-size:10px;color:var(--muted);margin-top:2px}
+
+  /* NOTIFS */
+  .notif{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-radius:10px;border-left:3px solid;margin-bottom:8px}
+  .notif.crit{border-color:var(--danger);background:rgba(239,68,68,0.05)}
+  .notif.warn{border-color:var(--warn);background:rgba(245,158,11,0.05)}
+  .notif.info{border-color:var(--accent);background:rgba(56,189,248,0.05)}
+  .notif-body{flex:1;font-size:12px}
+  .notif-title{font-weight:700;font-size:13px}
+  .notif-ts{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:3px}
+
+  /* RANGE */
+  input[type=range]{width:100%;cursor:pointer}
+
+  /* STATUS TEXT */
+  .acc{color:var(--accent)}.suc{color:var(--success)}.dan{color:var(--danger)}.war{color:var(--warn)}.mut{color:var(--muted)}
+  .mono{font-family:'JetBrains Mono',monospace}
+
+  @media(max-width:768px){.g3,.g2,.g22{grid-template-columns:1fr}main{padding:14px}header{padding:12px 14px}.tabs{padding:10px 14px 0}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧠</div>
+    <div class="logo-text">Elder<span>Care</span> AI</div>
+  </div>
+  <div class="header-meta">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <div class="clock" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="tab('dashboard',this)">📊 Dashboard</div>
+  <div class="tab" onclick="tab('activity',this)">🏃 Activity Log</div>
+  <div class="tab" onclick="tab('ml',this)">🤖 ML Model</div>
+  <div class="tab" onclick="tab('alerts',this)">🔔 Alerts</div>
+</div>
+
+<main>
+
+<!-- ══════════════════ DASHBOARD ══════════════════ -->
+<div class="page active" id="pg-dashboard">
+
+  <div class="patient-bar">
+    <div class="patient-card sel" onclick="selPat(this,0)">
+      <div class="pat-avatar" style="background:rgba(56,189,248,.15);color:var(--accent)">R</div>
+      <div><div class="pat-name">Ramesh Kumar</div><div class="pat-age">Age 74 • Room 101</div></div>
+      <div class="pat-dot" style="background:var(--danger)"></div>
+    </div>
+    <div class="patient-card" onclick="selPat(this,1)">
+      <div class="pat-avatar" style="background:rgba(129,140,248,.15);color:var(--accent2)">S</div>
+      <div><div class="pat-name">Savita Devi</div><div class="pat-age">Age 68 • Room 102</div></div>
+      <div class="pat-dot" style="background:var(--success)"></div>
+    </div>
+    <div class="patient-card" onclick="selPat(this,2)">
+      <div class="pat-avatar" style="background:rgba(16,185,129,.15);color:var(--success)">M</div>
+      <div><div class="pat-name">Mohan Lal</div><div class="pat-age">Age 81 • Room 103</div></div>
+      <div class="pat-dot" style="background:var(--warn)"></div>
+    </div>
+  </div>
+
+  <div class="alert-wrap" id="alertWrap">
+    <div class="alert-banner">
+      <div style="font-size:20px">🚨</div>
+      <div>
+        <div class="alert-title" id="alertTitle">Anomaly Detected — Ramesh Kumar</div>
+        <div class="alert-desc" id="alertDesc">No movement for 3h 42min · ML Confidence: 94.2%</div>
+      </div>
+      <div class="alert-actions">
+        <button class="btn btn-primary" onclick="callCaregiver()">📞 Call Caregiver</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('alertWrap').style.display='none'">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="card hl">
+      <div class="lbl">Movement Score</div>
+      <div class="srow">
+        <div>
+          <div class="sval dan" id="movVal">12<span class="sunit">/100</span></div>
+          <div class="schange bad" id="movNote">↓ 71% below normal</div>
+        </div>
+        <div class="sicon" style="background:rgba(239,68,68,.15)">🚶</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Sleep Quality</div>
+      <div class="srow">
+        <div>
+          <div class="sval" id="sleepVal">7.2<span class="sunit">hrs</span></div>
+          <div class="schange neutral" id="sleepNote">⚠ Fragmented (4 wakes)</div>
+        </div>
+        <div class="sicon" style="background:rgba(129,140,248,.15)">😴</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">Medication Adherence</div>
+      <div class="srow">
+        <div>
+          <div class="sval suc" id="medVal">2<span class="sunit">/3</span></div>
+          <div class="schange neutral" id="medNote">⚠ Evening dose pending</div>
+        </div>
+        <div class="sicon" style="background:rgba(16,185,129,.15)">💊</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="lbl">24-Hour Activity Pattern</div>
+      <div class="ctitle">Movement Timeline</div>
+      <canvas id="actChart" height="110" style="width:100%;margin-top:12px"></canvas>
+      <div style="display:flex;gap:14px;margin-top:10px">
+        <span style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--accent)"></span>Normal</span>
+        <span style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--danger)"></span>Anomaly</span>
+        <span style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--warn)"></span>Warning</span>
+        <span style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px">── Normal avg</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">ML Anomaly Score</div>
+      <div class="ctitle">Risk Assessment</div>
+      <div class="ring-wrap">
+        <div class="ring">
+          <svg viewBox="0 0 110 110" width="110" height="110">
+            <circle cx="55" cy="55" r="45" fill="none" stroke="var(--border)" stroke-width="9"/>
+            <circle id="ringSvg" cx="55" cy="55" r="45" fill="none" stroke="var(--danger)" stroke-width="9"
+              stroke-dasharray="283" stroke-dashoffset="17" stroke-linecap="round"
+              style="filter:drop-shadow(0 0 8px var(--danger));transition:stroke-dashoffset 1s ease"/>
+          </svg>
+          <div class="ring-inner">
+            <div class="ring-num dan" id="ringNum">94%</div>
+            <div class="ring-lbl">anomaly</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:6px">Isolation Forest + LSTM<br>ensemble prediction</div>
+      </div>
+      <div id="mlBars">
+        <div class="ml-row"><div class="ml-lbl">No Movement</div><div class="ml-track"><div class="ml-fill" style="width:94%;background:var(--danger)"></div></div><div class="ml-num dan">94%</div></div>
+        <div class="ml-row"><div class="ml-lbl">Sleep Disruption</div><div class="ml-track"><div class="ml-fill" style="width:62%;background:var(--warn)"></div></div><div class="ml-num war">62%</div></div>
+        <div class="ml-row"><div class="ml-lbl">Routine Change</div><div class="ml-track"><div class="ml-fill" style="width:78%;background:var(--warn)"></div></div><div class="ml-num war">78%</div></div>
+        <div class="ml-row"><div class="ml-lbl">Medication Skip</div><div class="ml-track"><div class="ml-fill" style="width:33%;background:var(--accent)"></div></div><div class="ml-num acc">33%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="lbl">Vitals (Wearable)</div>
+      <div class="vitals-g">
+        <div class="vital"><div class="vital-n">❤️ Heart Rate</div><div class="vital-v">82 <span style="font-size:11px;color:var(--muted)">bpm</span></div><div class="vital-s suc">✓ Normal</div></div>
+        <div class="vital"><div class="vital-n">🫁 SpO2</div><div class="vital-v">97 <span style="font-size:11px;color:var(--muted)">%</span></div><div class="vital-s suc">✓ Normal</div></div>
+        <div class="vital"><div class="vital-n">🌡️ Body Temp</div><div class="vital-v">98.6<span style="font-size:11px;color:var(--muted)">°F</span></div><div class="vital-s suc">✓ Normal</div></div>
+        <div class="vital"><div class="vital-n">🧠 HRV/Stress</div><div class="vital-v war">High</div><div class="vital-s war">⚠ Elevated</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Sleep Analysis</div>
+      <div style="font-size:12px;color:var(--muted)">Last Night (10 PM – 6 AM)</div>
+      <div class="sleep-bars">
+        <div class="seg" style="width:8%;background:#1e3a5f"></div>
+        <div class="seg" style="width:16%;background:#1d4ed8"></div>
+        <div class="seg" style="width:21%;background:#7c3aed"></div>
+        <div class="seg" style="width:11%;background:#1e3a5f"></div>
+        <div class="seg" style="width:5%;background:#ef4444"></div>
+        <div class="seg" style="width:16%;background:#1d4ed8"></div>
+        <div class="seg" style="width:16%;background:#7c3aed"></div>
+        <div class="seg" style="width:7%;background:#ef4444"></div>
+      </div>
+      <div class="sleep-leg">
+        <div class="sl-item"><div class="sl-dot" style="background:#7c3aed"></div>Deep</div>
+        <div class="sl-item"><div class="sl-dot" style="background:#1d4ed8"></div>Light</div>
+        <div class="sl-item"><div class="sl-dot" style="background:#1e3a5f"></div>REM</div>
+        <div class="sl-item"><div class="sl-dot" style="background:#ef4444"></div>Awake</div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--warn)">⚠ 4 wake events (normal ≤ 2)</div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Medication Tracker</div>
+      <div class="med"><div style="font-size:17px">💊</div><div class="med-info"><div class="med-name">Metformin 500mg</div><div class="med-time">Morning — 8:00 AM</div></div><div class="med-chk taken">✓</div></div>
+      <div class="med"><div style="font-size:17px">🔵</div><div class="med-info"><div class="med-name">Lisinopril 10mg</div><div class="med-time">Afternoon — 2:00 PM</div></div><div class="med-chk taken">✓</div></div>
+      <div class="med"><div style="font-size:17px">🟠</div><div class="med-info"><div class="med-name">Atorvastatin 20mg</div><div class="med-time">Evening — 8:00 PM</div></div><div class="med-chk pending">!</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ ACTIVITY LOG ══════════════════ -->
+<div class="page" id="pg-activity">
+  <div class="g22">
+    <div class="card">
+      <div class="lbl">Today's Event Timeline</div>
+      <div class="ctitle">Activity Log — Ramesh Kumar</div>
+      <div class="tl" style="margin-top:16px">
+        <div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:var(--success)"></div><div class="tl-line"></div></div><div><div class="tl-time">6:02 AM</div><div class="tl-event">Wake Up Detected</div><div class="tl-det">Bed sensor active + motion detected</div><span class="badge b-ok">Normal</span></div></div>
+        <div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:var(--success)"></div><div class="tl-line"></div></div><div><div class="tl-time">6:18 AM</div><div class="tl-event">Bathroom Visit</div><div class="tl-det">Duration: 8 min (normal range)</div><span class="badge b-ok">Normal</span></div></div>
+        <div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:var(--success)"></div><div class="tl-line"></div></div><div><div class="tl-time">7:30 AM</div><div class="tl-event">Morning Medication Taken</div><div class="tl-det">Smart dispenser — Metformin 500mg ✓</div><span class="badge b-ok">Confirmed</span></div></div>
+        <div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:var(--success)"></div><div class="tl-line"></div></div><div><div class="tl-time">8:00 AM</div><div class="tl-event">Kitchen — Morning Tea</div><div class="tl-det">22 min kitchen activity (normal)</div><span class="badge b-ok">Normal</span></div></div>
+        <div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:var(--warn)"></div><div class="tl-line"></div></div><div><div class="tl-time">9:00 AM</div><div class="tl-event">Returned to Bedroom</div><div class="tl-det">Lay down — possible nap</div><span class="badge b-warn">Monitoring</span></div></div>
+        <div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:var(--danger)"></div><div class="tl-line"></div></div><div><div class="tl-time">9:00 AM – 12:42 PM</div><div class="tl-event">⚠️ NO MOVEMENT DETECTED</div><div class="tl-det">3h 42min — exceeds 90-min threshold</div><span class="badge b-bad">ANOMALY</span></div></div>
+        <div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:var(--accent)"></div></div><div><div class="tl-time">12:42 PM</div><div class="tl-event">🔔 Alert Sent to Caregiver</div><div class="tl-det">ML triggered — SMS + App to Raj Kumar (Son)</div><span class="badge b-bad">Alert Generated</span></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Weekly Comparison</div>
+      <div class="ctitle">Normal vs Today</div>
+      <canvas id="weekChart" height="180" style="width:100%;margin-top:14px"></canvas>
+      <div style="margin-top:16px">
+        <div class="lbl">Routine Deviation</div>
+        <table class="ptable">
+          <tr><th>Activity</th><th>Normal</th><th>Today</th><th>Status</th></tr>
+          <tr><td>Wake Up</td><td class="mono mut">6:00 AM</td><td class="mono">6:02 AM</td><td class="suc">✓ OK</td></tr>
+          <tr><td>Breakfast</td><td class="mono mut">8:00 AM</td><td class="mono">8:00 AM</td><td class="suc">✓ OK</td></tr>
+          <tr><td>Morning Walk</td><td class="mono mut">9:30 AM</td><td class="mono dan">Skipped</td><td class="dan">✗ Miss</td></tr>
+          <tr><td>Lunch</td><td class="mono mut">12:30 PM</td><td class="mono dan">No signal</td><td class="dan">✗ Anomaly</td></tr>
+          <tr><td>Afternoon Med</td><td class="mono mut">2:00 PM</td><td class="mono suc">2:05 PM</td><td class="suc">✓ Taken</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ ML MODEL ══════════════════ -->
+<div class="page" id="pg-ml">
+  <div class="g22">
+    <div>
+      <div class="mcard">
+        <div class="mc-title">🤖 Isolation Forest — Anomaly Detection</div>
+        <div class="mc-desc">Unsupervised ML. Trained on 90 days of normal activity. No labeled data required. Detects unusual patterns by "isolating" outlier data points in feature space. Best for: inactivity gaps, sleep disruptions, routine changes.</div>
+        <div class="mc-metrics">
+          <div class="mc-m"><div class="mc-val">94.2%</div><div class="mc-name">Accuracy</div></div>
+          <div class="mc-m"><div class="mc-val">91%</div><div class="mc-name">Precision</div></div>
+          <div class="mc-m"><div class="mc-val">96%</div><div class="mc-name">Recall</div></div>
+          <div class="mc-m"><div class="mc-val">0.93</div><div class="mc-name">F1-Score</div></div>
+        </div>
+      </div>
+      <div class="mcard">
+        <div class="mc-title">🧬 LSTM Neural Network — Pattern Learning</div>
+        <div class="mc-desc">Long Short-Term Memory RNN learns sequential daily patterns. Predicts expected activity at each hour. Flags deviations when actual behavior doesn't match prediction (e.g., missing 9:30 AM walk). Improves with more patient data.</div>
+        <div class="mc-metrics">
+          <div class="mc-m"><div class="mc-val">89%</div><div class="mc-name">Accuracy</div></div>
+          <div class="mc-m"><div class="mc-val">±8 min</div><div class="mc-name">Time Error</div></div>
+          <div class="mc-m"><div class="mc-val">30 days</div><div class="mc-name">Train Window</div></div>
+        </div>
+      </div>
+      <div class="mcard">
+        <div class="mc-title">📊 Random Forest — Health Risk Scorer</div>
+        <div class="mc-desc">Combines 150 decision trees. Generates 0-100 risk score from 12 features. Scores ≥ 70 trigger caregiver alerts. Uses class-balanced training to avoid missing critical events. Feature importance reveals top risk signals.</div>
+        <div class="mc-metrics">
+          <div class="mc-m"><div class="mc-val">87%</div><div class="mc-name">AUC-ROC</div></div>
+          <div class="mc-m"><div class="mc-val">150</div><div class="mc-name">Trees</div></div>
+          <div class="mc-m"><div class="mc-val">12</div><div class="mc-name">Features</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Feature Importance</div>
+      <div class="ctitle">What ML Watches</div>
+      <div style="margin-top:16px">
+        <div class="ml-row"><div class="ml-lbl">Inactivity Duration</div><div class="ml-track"><div class="ml-fill" style="width:95%;background:var(--danger)"></div></div><div class="ml-num dan">0.95</div></div>
+        <div class="ml-row"><div class="ml-lbl">Routine Deviation</div><div class="ml-track"><div class="ml-fill" style="width:82%;background:var(--warn)"></div></div><div class="ml-num war">0.82</div></div>
+        <div class="ml-row"><div class="ml-lbl">Sleep Patterns</div><div class="ml-track"><div class="ml-fill" style="width:78%;background:var(--accent2)"></div></div><div class="ml-num" style="color:var(--accent2)">0.78</div></div>
+        <div class="ml-row"><div class="ml-lbl">Step Count</div><div class="ml-track"><div class="ml-fill" style="width:72%;background:var(--accent)"></div></div><div class="ml-num acc">0.72</div></div>
+        <div class="ml-row"><div class="ml-lbl">Medication Timing</div><div class="ml-track"><div class="ml-fill" style="width:65%;background:var(--accent)"></div></div><div class="ml-num acc">0.65</div></div>
+        <div class="ml-row"><div class="ml-lbl">Heart Rate Var.</div><div class="ml-track"><div class="ml-fill" style="width:58%;background:var(--success)"></div></div><div class="ml-num suc">0.58</div></div>
+        <div class="ml-row"><div class="ml-lbl">Kitchen Activity</div><div class="ml-track"><div class="ml-fill" style="width:45%;background:var(--success)"></div></div><div class="ml-num suc">0.45</div></div>
+        <div class="ml-row"><div class="ml-lbl">Night Bathroom Visits</div><div class="ml-track"><div class="ml-fill" style="width:38%;background:var(--success)"></div></div><div class="ml-num suc">0.38</div></div>
+        <div class="ml-row"><div class="ml-lbl">SpO2 Levels</div><div class="ml-track"><div class="ml-fill" style="width:32%;background:var(--success)"></div></div><div class="ml-num suc">0.32</div></div>
+      </div>
+
+      <div style="margin-top:18px;padding:14px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
+        <div class="lbl" style="margin-bottom:8px">Data Pipeline</div>
+        <div style="font-size:12px;color:var(--muted);line-height:2">
+          📡 Sensors → Motion / Door / Bed / Dispenser<br>
+          ⌚ Wearable → HR / SpO2 / Temp / Steps<br>
+          🔄 Preprocessing → Z-score norm / Sliding window<br>
+          🧠 ML Ensemble → IF + LSTM + RF<br>
+          🚨 Alert Engine → SMS / Push / Email
+        </div>
+      </div>
+
+      <div style="margin-top:14px">
+        <button class="btn btn-primary" style="width:100%;padding:11px" onclick="simulateML()">▶ Run ML Simulation</button>
+      </div>
+      <div id="mlOutput" style="margin-top:10px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted)"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ ALERTS ══════════════════ -->
+<div class="page" id="pg-alerts">
+  <div class="g22">
+    <div class="card">
+      <div class="lbl">Alert History (Last 7 Days)</div>
+      <div class="ctitle">Notifications Log</div>
+      <div style="margin-top:14px">
+        <div class="notif crit"><div>🚨</div><div class="notif-body"><div class="notif-title">No Movement — Ramesh Kumar</div><div>3h 42min inactivity · ML Confidence: 94%</div><div class="notif-ts">Today, 12:42 PM · SMS + App → Raj Kumar (Son)</div></div></div>
+        <div class="notif warn"><div>⚠️</div><div class="notif-body"><div class="notif-title">Sleep Disruption — Ramesh Kumar</div><div>4 wake events (threshold: 2)</div><div class="notif-ts">Today, 7:00 AM · App notification sent</div></div></div>
+        <div class="notif warn"><div>💊</div><div class="notif-body"><div class="notif-title">Medication Missed — Mohan Lal</div><div>Afternoon dose not taken (30-min window)</div><div class="notif-ts">Yesterday, 2:31 PM · SMS sent</div></div></div>
+        <div class="notif warn"><div>🚶</div><div class="notif-body"><div class="notif-title">Low Activity — Savita Devi</div><div>Steps 68% below weekly average</div><div class="notif-ts">Mar 7, 6:00 PM · App notification</div></div></div>
+        <div class="notif crit"><div>🚨</div><div class="notif-body"><div class="notif-title">Fall Risk — Mohan Lal</div><div>5 bathroom visits at night (2 AM)</div><div class="notif-ts">Mar 6, 2:14 AM · Emergency call initiated</div></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">Alert Configuration</div>
+      <div class="ctitle">Thresholds & Contacts</div>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:14px">
+        <div style="padding:12px 14px;background:var(--panel2);border-radius:10px;border:1px solid var(--border)">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">🚶 Inactivity Alert (minutes)</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="range" min="30" max="240" value="90" oninput="this.nextElementSibling.textContent=this.value+' min'">
+            <span class="mono acc" style="font-size:13px">90 min</span>
+          </div>
+        </div>
+        <div style="padding:12px 14px;background:var(--panel2);border-radius:10px;border:1px solid var(--border)">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">😴 Night Wake Events Max</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="range" min="1" max="8" value="2" oninput="this.nextElementSibling.textContent=this.value+' events'">
+            <span class="mono" style="font-size:13px;color:var(--accent2)">2 events</span>
+          </div>
+        </div>
+        <div style="padding:12px 14px;background:var(--panel2);border-radius:10px;border:1px solid var(--border)">
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">🧠 ML Alert Threshold</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="range" min="50" max="99" value="75" oninput="this.nextElementSibling.textContent=this.value+'%'">
+            <span class="mono war" style="font-size:13px">75%</span>
+          </div>
+        </div>
+        <div style="padding:12px 14px;background:var(--panel2);border-radius:10px;border:1px solid var(--border)">
+          <div class="lbl" style="margin-bottom:10px">📞 Emergency Contacts</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div><div style="font-size:13px;font-weight:600">Raj Kumar (Son)</div><div style="font-size:11px;color:var(--muted)">+91 98765 43210</div></div>
+              <span style="font-size:10px;padding:3px 8px;border-radius:20px;background:rgba(16,185,129,.15);color:var(--success)">PRIMARY</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div><div style="font-size:13px;font-weight:600">Dr. Sharma</div><div style="font-size:11px;color:var(--muted)">+91 98100 11234</div></div>
+              <span style="font-size:10px;padding:3px 8px;border-radius:20px;background:rgba(56,189,248,.15);color:var(--accent)">DOCTOR</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:11px;font-size:14px">💾 Save Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ── CLOCK ──────────────────────────────────────────────────────────────
+setInterval(() => {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('en-IN');
+}, 1000);
+
+// ── TABS ───────────────────────────────────────────────────────────────
+function tab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pg-' + id).classList.add('active');
+}
+
+// ── PATIENT SELECT ─────────────────────────────────────────────────────
+const PAT = [
+  { mov:'12/100', movC:'dan', movNote:'↓ 71% below normal', noteC:'bad', sleep:'7.2 hrs', sleepNote:'⚠ Fragmented (4 wakes)', sleepC:'neutral', med:'2/3', medNote:'⚠ Evening dose pending', medC:'neutral', alert:true, risk:94 },
+  { mov:'82/100', movC:'suc', movNote:'✓ Within normal range', noteC:'good', sleep:'7.8 hrs', sleepNote:'✓ Restful night',        sleepC:'good',    med:'3/3', medNote:'✓ All taken on time',    medC:'good',    alert:false, risk:12 },
+  { mov:'41/100', movC:'war', movNote:'⚠ 30% below average',  noteC:'neutral', sleep:'5.9 hrs', sleepNote:'⚠ Short duration',  sleepC:'neutral', med:'1/3', medNote:'⚠ 2 doses missed',      medC:'bad',     alert:true,  risk:68 },
+];
+
+function selPat(el, idx) {
+  document.querySelectorAll('.patient-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  const p = PAT[idx];
+
+  document.getElementById('movVal').innerHTML = p.mov.replace('/', `<span class="sunit">/`) + (p.mov.includes('/') ? '</span>' : '');
+  document.getElementById('movVal').className = 'sval ' + p.movC;
+  document.getElementById('movNote').textContent = p.movNote;
+  document.getElementById('movNote').className = 'schange ' + p.noteC;
+
+  document.getElementById('sleepVal').innerHTML = p.sleep.replace(' hrs',`<span class="sunit">hrs</span>`);
+  document.getElementById('sleepNote').textContent = p.sleepNote;
+  document.getElementById('sleepNote').className = 'schange ' + p.sleepC;
+
+  document.getElementById('medVal').innerHTML = p.med.replace('/', `<span class="sunit">/`) + (p.med.includes('/') ? '</span>' : '');
+  document.getElementById('medNote').textContent = p.medNote;
+  document.getElementById('medNote').className = 'schange ' + p.medC;
+
+  document.getElementById('alertWrap').style.display = p.alert ? '' : 'none';
+
+  const risk = p.risk;
+  const circ = 283;
+  const offset = circ - (risk / 100) * circ;
+  document.getElementById('ringSvg').style.strokeDashoffset = offset;
+  document.getElementById('ringSvg').style.stroke = risk > 70 ? 'var(--danger)' : risk > 40 ? 'var(--warn)' : 'var(--success)';
+  document.getElementById('ringNum').textContent = risk + '%';
+  document.getElementById('ringNum').className = 'ring-num ' + (risk > 70 ? 'dan' : risk > 40 ? 'war' : 'suc');
+}
+
+function callCaregiver() {
+  alert('📞 Calling Raj Kumar (Son)\n+91 98765 43210\n\n⚠️ Patient: Ramesh Kumar\nAnomaly: No movement detected for 3h 42min\nRoom: 101');
+}
+
+// ── CANVAS CHARTS ─────────────────────────────────────────────────────
+function drawBars(canvasId, labels, normal, today) {
+  const canvas = document.getElementById(canvasId);
+  const W = canvas.offsetWidth || 500;
+  const H = parseInt(canvas.getAttribute('height'));
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const pad = {l:28, r:10, t:8, b:28};
+  const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
+  const max = Math.max(...normal, ...today, 1);
+  const bW  = cW / labels.length;
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(30,45,69,0.6)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + cH - (i / 4) * cH;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+  }
+
+  // Normal line (dashed)
+  ctx.strokeStyle = 'rgba(56,189,248,0.35)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  normal.forEach((v, i) => {
+    const x = pad.l + i * bW + bW / 2, y = pad.t + cH - (v / max) * cH;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Bars
+  today.forEach((v, i) => {
+    const x = pad.l + i * bW + bW * 0.2;
+    const bh = (v / max) * cH, y = pad.t + cH - bh;
+    const color = (i >= 6 && i <= 7) ? 'rgba(239,68,68,0.8)' :
+                  Math.abs(v - normal[i]) > 20 ? 'rgba(245,158,11,0.7)' : 'rgba(56,189,248,0.65)';
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.roundRect(x, y, bW * 0.6, bh, 3); ctx.fill();
+  });
+
+  // Labels
+  ctx.fillStyle = 'rgba(100,116,139,0.8)'; ctx.font = '10px JetBrains Mono,monospace'; ctx.textAlign = 'center';
+  labels.forEach((l, i) => ctx.fillText(l, pad.l + i * bW + bW / 2, H - 6));
+}
+
+function drawLines(canvasId, labels, d1, d2) {
+  const canvas = document.getElementById(canvasId);
+  const W = canvas.offsetWidth || 400, H = parseInt(canvas.getAttribute('height'));
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const pad = {l:36, r:12, t:12, b:28};
+  const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
+  const max = Math.max(...d1, ...d2, 1);
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(30,45,69,0.6)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + cH - (i / 4) * cH;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(100,116,139,0.6)'; ctx.font = '9px monospace'; ctx.textAlign = 'right';
+    ctx.fillText(Math.round((i / 4) * max / 1000) + 'k', pad.l - 4, y + 3);
+  }
+
+  const drawLine = (data, color, dash=[]) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.setLineDash(dash);
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = pad.l + i * (cW / (labels.length - 1)), y = pad.t + cH - (v / max) * cH;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    data.forEach((v, i) => {
+      const x = pad.l + i * (cW / (labels.length - 1)), y = pad.t + cH - (v / max) * cH;
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    });
+  };
+
+  drawLine(d1, 'rgba(56,189,248,0.5)', [5, 4]);
+  drawLine(d2, 'rgba(239,68,68,0.85)');
+
+  ctx.fillStyle = 'rgba(100,116,139,0.8)'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  labels.forEach((l, i) => ctx.fillText(l, pad.l + i * (cW / (labels.length - 1)), H - 6));
+}
+
+function initCharts() {
+  const hrs   = ['12A','2A','4A','6A','8A','10A','12P','2P','4P','6P','8P','10P'];
+  const norm  = [0,0,0,5,30,65,70,55,50,40,35,10];
+  const today = [0,0,0,5,35,60,2,3,40,38,30,8];
+  drawBars('actChart', hrs, norm, today);
+  drawLines('weekChart', ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    [4200,4800,3900,5100,4600,4400,4700], [4100,4600,4000,5000,4500,4200,1200]);
+}
+
+window.addEventListener('resize', initCharts);
+setTimeout(initCharts, 100);
+
+// ── ML SIMULATION ─────────────────────────────────────────────────────
+function simulateML() {
+  const out = document.getElementById('mlOutput');
+  let log = '';
+  const steps = [
+    '[1/4] Loading sensor data... 12 features extracted',
+    '[2/4] Running Isolation Forest... anomaly_score=0.942 ⚠️ ANOMALY',
+    '[3/4] Running Risk Scorer...    risk_score=94.1 → CRITICAL 🚨',
+    '[4/4] Pattern Analyzer...       3 violations found',
+    '',
+    '✅ RESULT: combined_severity=CRITICAL',
+    '   → Alert dispatched to caregiver',
+    '   → SMS + Push notification sent',
+  ];
+  out.innerHTML = '';
+  steps.forEach((s, i) => {
+    setTimeout(() => {
+      log += s + '\n';
+      out.textContent = log;
+    }, i * 400);
+  });
+}
+</script>
+</body>
+</html>

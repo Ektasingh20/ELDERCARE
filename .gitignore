@@ -1,0 +1,9 @@
+node_modules/
+.env
+__pycache__/
+*.pyc
+*.pyo
+*.db
+venv/
+.venv/
+**/email_config.json

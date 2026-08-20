@@ -1,0 +1,18 @@
+{
+  "best_model": "Random Forest (GridSearchCV tuned)",
+  "best_params": {
+    "max_depth": null,
+    "min_samples_split": 2,
+    "n_estimators": 100
+  },
+  "minority_f1": 1.0,
+  "minority_recall": 1.0,
+  "accuracy": 1.0,
+  "balancing": "Synthetic oversampling with Gaussian noise",
+  "train_class_dist": {
+    "0": 1196,
+    "1": 299
+  },
+  "week5_status": "COMPLETED - All 3 models trained on balanced data",
+  "week6_status": "COMPLETED - GridSearchCV applied, best params found"
+}
